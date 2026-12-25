@@ -297,7 +297,17 @@ def page(lang: str, cfg: dict, info: dict) -> str:
         ld["url"] = url
         ld["image"] = f"{site}/assets/icon-512.png"
 
-    og_image = f'<meta property="og:image" content="{site}/assets/og.png">' if site else ""
+    # Link previews (WhatsApp, Facebook, Telegram, X): absolute HTTPS image
+    # with its size, so apps show the large card instead of a thumbnail.
+    og_image = (
+        f'<meta property="og:image" content="{site}/assets/og.png">'
+        f'<meta property="og:image:secure_url" content="{site}/assets/og.png">'
+        '<meta property="og:image:type" content="image/png">'
+        '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+        f'<meta property="og:image:alt" content="{esc(t["title"])}">'
+        f'<meta name="twitter:image" content="{site}/assets/og.png">'
+        if site else ""
+    )
     features = "".join(
         f'<div class="card"><div class="ico" aria-hidden="true">{ico}</div><h3>{esc(h)}</h3><p>{esc(p)}</p></div>'
         for ico, h, p in t["features"]
@@ -351,7 +361,10 @@ def page(lang: str, cfg: dict, info: dict) -> str:
 {alternates}
 <meta property="og:type" content="website">
 <meta property="og:title" content="{esc(t['title'])}">
-<meta property="og:description" content="{esc(t['description'])}">
+<meta property="og:description" content="{esc(t['lead'])}">
+<meta property="og:site_name" content="NOOR · نور">
+<meta name="twitter:title" content="{esc(t['title'])}">
+<meta name="twitter:description" content="{esc(t['lead'])}">
 <meta property="og:locale" content="{ {'ar': 'ar_AR', 'fr': 'fr_FR', 'en': 'en_US'}[lang] }">
 {f'<meta property="og:url" content="{url}">' if url else ''}
 {og_image}
