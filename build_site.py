@@ -36,8 +36,9 @@ def esc(s: str) -> str:
 
 
 # --------------------------------------------------------------------- texts
-# Only claims that are true of the current build. No ratings, no download
-# counts, no store availability.
+# Only claims that are true of the current build. No ratings, no store
+# availability. The download count is the real figure GitHub reports for the
+# release assets, fetched live in the browser (hidden if it cannot be read).
 T = {
     "ar": {
         "dir": "rtl",
@@ -81,6 +82,7 @@ T = {
         "email_privacy": "تُدار القائمة عبر {service}. لا يُستعمل بريدك لأي غرض آخر.",
         "github_watch": "أو تابع الإصدارات على GitHub (Watch ← Custom ← Releases) أو عبر خلاصة RSS.",
         "rss": "خلاصة الإصدارات (RSS)",
+        "downloads": "عدد التحميلات: {n}",
         "tags_title": "كلمات البحث",
         "tags": ["أذان", "تطبيق_أذان", "مواقيت_الصلاة", "القرآن_الكريم", "تلاوة_القرآن", "تفسير", "أذكار",
                  "أذكار_الصباح", "أذكار_المساء", "حصن_المسلم", "دعاء", "أدعية", "اتجاه_القبلة", "التقويم_الهجري",
@@ -134,6 +136,7 @@ T = {
         "email_privacy": "La liste est gérée par {service}. Votre adresse n'est utilisée à aucune autre fin.",
         "github_watch": "Ou suivez les versions sur GitHub (Watch → Custom → Releases) ou par flux RSS.",
         "rss": "Flux des versions (RSS)",
+        "downloads": "Téléchargements : {n}",
         "tags_title": "Recherches associées",
         "tags": ["adhan", "application_adhan", "heures_de_prière", "horaires_de_prière", "Coran", "Quran", "récitation_du_Coran",
                  "tafsir", "adhkar", "douâ", "dua", "Hisn_al_Muslim", "qibla", "calendrier_hégirien", "Ramadan",
@@ -186,6 +189,7 @@ T = {
         "email_privacy": "The list is managed by {service}. Your address is used for nothing else.",
         "github_watch": "Or follow releases on GitHub (Watch → Custom → Releases) or by RSS.",
         "rss": "Releases feed (RSS)",
+        "downloads": "Downloads: {n}",
         "tags_title": "Related searches",
         "tags": ["adhan", "azan_app", "prayer_times", "salah_times", "Quran", "Quran_recitation", "tafsir", "adhkar",
                  "morning_adhkar", "dua", "Hisn_al_Muslim", "qibla", "Hijri_calendar", "Ramadan", "sunnah", "hadith",
@@ -227,6 +231,9 @@ nav.top .brand img{width:40px;height:40px;border-radius:10px}
 .cta:hover,.cta:focus{background:#d8b65c}
 .cta svg{width:24px;height:24px}
 .meta{font-size:.9rem;opacity:.85;margin-top:8px}
+.count{display:inline-flex;align-items:center;gap:6px;font-weight:600;opacity:1}
+.count svg{width:18px;height:18px}
+.count[hidden]{display:none}
 section{padding:48px 0}
 h2{font-size:1.7rem;margin:0 0 20px;color:var(--green)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
@@ -345,6 +352,20 @@ def page(lang: str, cfg: dict, info: dict) -> str:
         updates = f'<section id="updates"><div class="wrap"><h2>{esc(t["updates_title"])}</h2>{email}{follow}</div></section>'
 
     integrity = ""
+    counter = ""
+    if repo:
+        # Sum of GitHub's download_count for the APK across every release.
+        # Cached for 10 minutes per visitor (the API allows 60 requests/hour/IP).
+        counter = (
+            f'<p class="meta count" id="dlcount" hidden>{DOWNLOAD_ICON}<span></span></p>\n'
+            f'<script>(function(){{var e=document.getElementById("dlcount"),'
+            f'tpl={json.dumps(t["downloads"], ensure_ascii=False)},k="noor.dl",'
+            f'show=function(n){{e.querySelector("span").textContent=tpl.replace("{{n}}",n.toLocaleString("en-US"));e.hidden=false}};'
+            f'try{{var c=JSON.parse(sessionStorage.getItem(k)||"null");if(c&&Date.now()-c.t<6e5)return show(c.n)}}catch(_){{}}'
+            f'fetch("https://api.github.com/repos/{repo}/releases?per_page=100").then(function(r){{if(!r.ok)throw 0;return r.json()}})'
+            f'.then(function(rs){{var n=0;rs.forEach(function(r){{(r.assets||[]).forEach(function(a){{if(a.name==={json.dumps(cfg["apk_name"])})n+=a.download_count}})}});'
+            f'try{{sessionStorage.setItem(k,JSON.stringify({{n:n,t:Date.now()}}))}}catch(_){{}}show(n)}}).catch(function(){{}})}})();</script>'
+        )
     if info["sha256"]:
         integrity = f'<p><strong>{esc(t["integrity"])}</strong> <code class="hash">{info["sha256"]}</code></p>'
 
@@ -388,6 +409,7 @@ def page(lang: str, cfg: dict, info: dict) -> str:
         <p class="lead">{esc(t['lead'])}</p>
         <a class="cta" href="{dl}" download="{cfg['apk_name']}">{DOWNLOAD_ICON}{esc(t['download'])}</a>
         <p class="meta">{esc(meta)} · {esc(t['ios'])}</p>
+        {counter}
       </div>
       <img class="hero-icon" src="{root}assets/icon-512.png" alt="NOOR" width="240" height="240">
     </div>
