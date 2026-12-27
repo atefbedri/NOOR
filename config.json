@@ -3,5 +3,7 @@
   "github_repo": "atefbedri/NOOR",
   "email_form_action": "",
   "email_service_name": "Buttondown",
-  "apk_name": "NOOR.apk"
+  "apk_name": "NOOR.apk",
+  "play_store_url": "",
+  "auto_redirect_android": false
 }

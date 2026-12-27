@@ -11,9 +11,19 @@ Reads site/config.json:
                      the APK is copied next to the pages (local preview only).
   email_form_action  POST URL of a newsletter form (e.g. Buttondown embed URL). If
                      empty, the email form is not shown (no dead button).
+  play_store_url     Google Play listing, e.g.
+                     "https://play.google.com/store/apps/details?id=app.noorapp.noor".
+                     Leave empty until the app is live on Play. When set, the main
+                     button opens Google Play, the APK stays as a secondary link,
+                     and /play/ redirects to the listing (a short link to share).
+  auto_redirect_android
+                     true: Android visitors of the home pages are sent straight to
+                     Google Play (once per session; "?apk" in the URL disables it).
 
-Writes site/public/: index.html (Arabic), fr/, en/, icons, fonts, robots.txt,
-sitemap.xml (when site_url is set). No tracker, cookie or external request.
+Writes site/public/: index.html (Arabic), fr/, en/, privacy/ (from legal/),
+play/ (when play_store_url is set), icons, fonts, robots.txt, sitemap.xml (when
+site_url is set). No cookie or tracker; the only external request is the
+download counter, which reads GitHub's public API.
 """
 from __future__ import annotations
 
@@ -89,8 +99,14 @@ T = {
                  "رمضان", "السنة_النبوية", "الأربعون_النووية", "السيرة_النبوية", "سبحة_إلكترونية", "تطبيق_إسلامي"],
         "integrity": "بصمة الملف (SHA-256)",
         "sources": "المصادر: نص القرآن من مشروع Tanzil، الأذكار من حصن المسلم، الأحاديث بمراجعها. "
-        "تسجيلات الأذان من Wikimedia Commons: عاقب عزيز (CC0) و«Azan» لـ Andrewler (CC BY-SA 4.0).",
-        "privacy": "هذه الصفحة لا تستعمل ملفات تعريف الارتباط ولا أدوات تتبّع.",
+        "تسجيلات الأذان بتراخيص مفتوحة: عاقب عزيز وعاصم جاويد (CC0)، Andrewler وEsetok (CC BY-SA 4.0)، فؤاد أذان (ملكية عامة).",
+        "privacy": "هذه الصفحة لا تستعمل ملفات تعريف الارتباط ولا أدوات تتبّع؛ عدّاد التحميلات يقرأ واجهة GitHub العامة.",
+        "privacy_link": "سياسة الخصوصية",
+        "play_cta": "حمّله من Google Play",
+        "apk_alt": "أو حمّل ملف APK مباشرة",
+        "downloads_apk": "تحميلات APK: {n}",
+        "play_redirect": "جارٍ فتح صفحة نور على Google Play…",
+        "play_manual": "إن لم تُفتح تلقائيًا، اضغط هنا",
         "lang_name": "العربية",
     },
     "fr": {
@@ -143,8 +159,14 @@ T = {
                  "sunna", "hadith", "Sîra", "tasbih", "application_islamique"],
         "integrity": "Empreinte du fichier (SHA-256)",
         "sources": "Sources : texte du Coran du projet Tanzil, adhkar de Hisn al-Muslim, hadiths avec leurs références. "
-        "Enregistrements de l'adhan de Wikimedia Commons : Aaqib Azeez (CC0) et « Azan » par Andrewler (CC BY-SA 4.0).",
-        "privacy": "Cette page n'utilise ni cookies ni outils de pistage.",
+        "Enregistrements de l'adhan sous licence libre : Aaqib Azeez et Asim Javed (CC0), Andrewler et Esetok (CC BY-SA 4.0), Fouad Adan (domaine public).",
+        "privacy": "Cette page n'utilise ni cookies ni outils de pistage ; le compteur de téléchargements lit l'API publique de GitHub.",
+        "privacy_link": "Politique de confidentialité",
+        "play_cta": "Disponible sur Google Play",
+        "apk_alt": "Ou télécharger directement le fichier APK",
+        "downloads_apk": "Téléchargements de l'APK : {n}",
+        "play_redirect": "Ouverture de NOOR sur Google Play…",
+        "play_manual": "Si rien ne s'ouvre, appuyez ici",
         "lang_name": "Français",
     },
     "en": {
@@ -196,8 +218,14 @@ T = {
                  "Seerah", "tasbih", "Muslim_app", "Islamic_app"],
         "integrity": "File fingerprint (SHA-256)",
         "sources": "Sources: Quran text from the Tanzil Project, adhkar from Hisn al-Muslim, hadith with their references. "
-        "Adhan recordings from Wikimedia Commons: Aaqib Azeez (CC0) and “Azan” by Andrewler (CC BY-SA 4.0).",
-        "privacy": "This page uses no cookies and no tracking.",
+        "Openly licensed adhan recordings: Aaqib Azeez and Asim Javed (CC0), Andrewler and Esetok (CC BY-SA 4.0), Fouad Adan (public domain).",
+        "privacy": "This page uses no cookies and no tracking; the download counter reads GitHub's public API.",
+        "privacy_link": "Privacy policy",
+        "play_cta": "Get it on Google Play",
+        "apk_alt": "Or download the APK file directly",
+        "downloads_apk": "APK downloads: {n}",
+        "play_redirect": "Opening NOOR on Google Play…",
+        "play_manual": "If nothing opens, tap here",
         "lang_name": "English",
     },
 }
@@ -234,6 +262,8 @@ nav.top .brand img{width:40px;height:40px;border-radius:10px}
 .count{display:inline-flex;align-items:center;gap:6px;font-weight:600;opacity:1}
 .count svg{width:18px;height:18px}
 .count[hidden]{display:none}
+.alt{display:inline-block;margin-top:10px;color:var(--gold-soft);font-weight:600}
+.legal{max-width:760px}.legal h1{color:var(--green)}.legal h2{font-size:1.25rem;margin-top:28px}
 section{padding:48px 0}
 h2{font-size:1.7rem;margin:0 0 20px;color:var(--green)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
@@ -263,6 +293,44 @@ DOWNLOAD_ICON = (
 )
 
 
+PLAY_ICON = (
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 '
+    '0-1.72l-14-8.5A1 1 0 0 0 5 3.5z"/></svg>'
+)
+
+
+def md_to_html(md: str) -> str:
+    """The small Markdown subset used by legal/*.md: #, ##, "- " lists, paragraphs."""
+    out, items, para = [], [], []
+
+    def flush():
+        if para:
+            out.append(f"<p>{esc(' '.join(para))}</p>")
+            para.clear()
+        if items:
+            out.append("<ul>" + "".join(f"<li>{esc(i)}</li>" for i in items) + "</ul>")
+            items.clear()
+
+    for line in md.splitlines():
+        l = line.strip()
+        if not l:
+            flush()
+        elif l.startswith("## "):
+            flush(); out.append(f"<h2>{esc(l[3:])}</h2>")
+        elif l.startswith("# "):
+            flush(); out.append(f"<h1>{esc(l[2:])}</h1>")
+        elif l.startswith("- "):
+            if para:
+                out.append(f"<p>{esc(' '.join(para))}</p>"); para.clear()
+            items.append(l[2:])
+        else:
+            if items:
+                flush()
+            para.append(l)
+    flush()
+    return "\n".join(out)
+
+
 def human_size(n: int) -> str:
     return f"{n / 1_000_000:.1f} MB"
 
@@ -274,6 +342,7 @@ def page(lang: str, cfg: dict, info: dict) -> str:
     url = f"{site}/{PATHS[lang]}" if site else ""
     repo = cfg["github_repo"]
     dl = info["download_url"] if repo else f"{root}{cfg['apk_name']}"
+    play = cfg.get("play_store_url", "").strip()
     v = info["version"]
     meta = t["download_meta"].format(v=v, size=info["size"]) if info["size"] else f"{v}"
 
@@ -296,7 +365,10 @@ def page(lang: str, cfg: dict, info: dict) -> str:
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
         "keywords": ", ".join(x.replace("_", " ") for x in t["tags"]),
     }
-    if repo:
+    if play:
+        ld["installUrl"] = play
+        ld["downloadUrl"] = play
+    elif repo:
         ld["downloadUrl"] = info["download_url"]
     if info["size"]:
         ld["fileSize"] = info["size"]
@@ -359,7 +431,7 @@ def page(lang: str, cfg: dict, info: dict) -> str:
         counter = (
             f'<p class="meta count" id="dlcount" hidden>{DOWNLOAD_ICON}<span></span></p>\n'
             f'<script>(function(){{var e=document.getElementById("dlcount"),'
-            f'tpl={json.dumps(t["downloads"], ensure_ascii=False)},k="noor.dl",'
+            f'tpl={json.dumps(t["downloads_apk" if play else "downloads"], ensure_ascii=False)},k="noor.dl",'
             f'show=function(n){{e.querySelector("span").textContent=tpl.replace("{{n}}",n.toLocaleString("en-US"));e.hidden=false}};'
             f'try{{var c=JSON.parse(sessionStorage.getItem(k)||"null");if(c&&Date.now()-c.t<6e5)return show(c.n)}}catch(_){{}}'
             f'fetch("https://api.github.com/repos/{repo}/releases?per_page=100").then(function(r){{if(!r.ok)throw 0;return r.json()}})'
@@ -368,6 +440,19 @@ def page(lang: str, cfg: dict, info: dict) -> str:
         )
     if info["sha256"]:
         integrity = f'<p><strong>{esc(t["integrity"])}</strong> <code class="hash">{info["sha256"]}</code></p>'
+
+    if play:
+        cta = (f'<a class="cta" href="{esc(play)}" rel="noopener">{PLAY_ICON}{esc(t["play_cta"])}</a><br>'
+               f'<a class="alt" href="{dl}" download="{cfg["apk_name"]}">{esc(t["apk_alt"])}</a>')
+    else:
+        cta = f'<a class="cta" href="{dl}" download="{cfg["apk_name"]}">{DOWNLOAD_ICON}{esc(t["download"])}</a>'
+    redirect = ""
+    if play and cfg.get("auto_redirect_android"):
+        redirect = (
+            '<script>(function(){try{if(!/Android/i.test(navigator.userAgent)||/[?&]apk\\b/.test(location.search)'
+            '||sessionStorage.getItem("noor.play"))return;sessionStorage.setItem("noor.play","1");'
+            f'location.replace({json.dumps(play)})}}catch(_){{}}}})();</script>'
+        )
 
     css = CSS.replace("__ROOT__", root)
     return f"""<!DOCTYPE html>
@@ -393,6 +478,7 @@ def page(lang: str, cfg: dict, info: dict) -> str:
 <link rel="icon" type="image/png" sizes="192x192" href="{root}assets/icon-192.png">
 <link rel="apple-touch-icon" href="{root}assets/icon-192.png">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+{redirect}
 <style>{css}.sr{{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}</style>
 </head>
 <body>
@@ -407,7 +493,7 @@ def page(lang: str, cfg: dict, info: dict) -> str:
         <h1>{esc(t['title'].split(' — ')[0])}</h1>
         <p class="tagline">{esc(t['tagline'])}</p>
         <p class="lead">{esc(t['lead'])}</p>
-        <a class="cta" href="{dl}" download="{cfg['apk_name']}">{DOWNLOAD_ICON}{esc(t['download'])}</a>
+        {cta}
         <p class="meta">{esc(meta)} · {esc(t['ios'])}</p>
         {counter}
       </div>
@@ -428,10 +514,59 @@ def page(lang: str, cfg: dict, info: dict) -> str:
 </main>
 <footer><div class="wrap">
   <p>{esc(t['sources'])}</p>
-  <p>{esc(t['privacy'])}</p>
+  <p>{esc(t['privacy'])} · <a href="{root}{PATHS[lang]}privacy/">{esc(t['privacy_link'])}</a></p>
   <p>© NOOR · نور</p>
 </div></footer>
 </body>
+</html>
+"""
+
+
+def simple_page(lang: str, cfg: dict, title: str, body: str, depth: int, path: str) -> str:
+    t = T[lang]
+    root = "../" * depth
+    site = cfg["site_url"].rstrip("/")
+    canonical = f'<link rel="canonical" href="{site}/{path}">' if site else ""
+    css = CSS.replace("__ROOT__", root)
+    return f"""<!DOCTYPE html>
+<html lang="{lang}" dir="{t['dir']}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(title)} — NOOR · نور</title>
+{canonical}
+<meta name="theme-color" content="#0B3D2E">
+<link rel="icon" type="image/png" sizes="192x192" href="{root}assets/icon-192.png">
+<style>{css}</style>
+</head>
+<body>
+<header class="hero" style="padding:20px 0 72px"><div class="wrap">
+  <nav class="top" aria-label="NOOR"><a class="brand" href="{root}{PATHS[lang]}"><img src="{root}assets/icon-192.png" alt="" width="40" height="40">NOOR · نور</a></nav>
+</div></header>
+<main><section><div class="wrap legal">{body}</div></section></main>
+<footer><div class="wrap"><p>© NOOR · نور</p></div></footer>
+</body>
+</html>
+"""
+
+
+def play_redirect_page(cfg: dict, play: str) -> str:
+    t = T["ar"]
+    links = " · ".join(f'<a href="{esc(play)}" lang="{l}">{esc(T[l]["play_manual"])}</a>' for l in LANGS)
+    msg = " / ".join(esc(T[l]["play_redirect"]) for l in LANGS)
+    return f"""<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOOR · نور — Google Play</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url={esc(play)}">
+<link rel="canonical" href="{esc(play)}">
+<script>location.replace({json.dumps(play)});</script>
+<style>body{{font-family:system-ui,sans-serif;background:#0B3D2E;color:#fff;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:20px}}a{{color:#E6D3A1}}</style>
+</head>
+<body><div><p>{msg}</p><p>{links}</p></div></body>
 </html>
 """
 
@@ -498,6 +633,22 @@ def main() -> int:
         d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(page(lang, cfg, info), encoding="utf-8")
 
+    for lang in LANGS:
+        src = ROOT / "legal" / f"privacy_{lang}.md"
+        if not src.exists():
+            src = APP / "assets/legal" / f"privacy_{lang}.md"
+        d = OUT / PATHS[lang] / "privacy"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(simple_page(lang, cfg, T[lang]["privacy_link"],
+                                                  md_to_html(src.read_text(encoding="utf-8")),
+                                                  depth=2 if PATHS[lang] else 1, path=f"{PATHS[lang]}privacy/"),
+                                      encoding="utf-8")
+
+    play = cfg.get("play_store_url", "").strip()
+    if play:
+        (OUT / "play").mkdir()
+        (OUT / "play/index.html").write_text(play_redirect_page(cfg, play), encoding="utf-8")
+
     if not repo:
         shutil.copy(apk, OUT / cfg["apk_name"])
 
@@ -510,7 +661,7 @@ def main() -> int:
             + "".join(f'<xhtml:link rel="alternate" hreflang="{a}" href="{site}/{PATHS[a]}"/>' for a in LANGS)
             + "</url>"
             for l in LANGS
-        )
+        ) + "".join(f"<url><loc>{site}/{PATHS[l]}privacy/</loc></url>" for l in LANGS)
         (OUT / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
             f'xmlns:xhtml="http://www.w3.org/1999/xhtml">{urls}</urlset>\n',
