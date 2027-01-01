@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-Dernière mise à jour : 21 décembre 2026
+Dernière mise à jour : 1er janvier 2027
 
 NOOR est conçue pour être utilisée sans compte et sans partager de données personnelles. Cette politique explique précisément ce que l'application fait des informations.
 
@@ -8,7 +8,7 @@ NOOR est conçue pour être utilisée sans compte et sans partager de données p
 Vos réglages, signets, historique de lecture, favoris, compteurs d'adhkar et de tasbih, résultats de quiz, journal du Ramadan et suivi d'adoration sont enregistrés uniquement dans le stockage privé de l'application sur votre appareil. Ils ne nous sont pas envoyés, ni à qui que ce soit. Nous n'avons aucun serveur qui les reçoit.
 
 ## Localisation
-Si vous choisissez « Utiliser ma position actuelle », l'application lit une seule fois votre position approximative pour calculer les heures de prière et la direction de la Qibla sur votre appareil. Les coordonnées sont enregistrées uniquement sur votre appareil et ne sont jamais transmises. Vous pouvez aussi choisir une ville manuellement sans jamais autoriser la localisation.
+Si vous choisissez « Utiliser ma position actuelle », l'application lit une seule fois votre position approximative pour calculer les heures de prière et la direction de la Qibla sur votre appareil. Les coordonnées sont enregistrées uniquement sur votre appareil et ne sont pas transmises, sauf si vous activez la météo facultative (voir Requêtes réseau), qui les envoie arrondies à environ 10 km. Vous pouvez aussi choisir une ville manuellement sans jamais autoriser la localisation.
 
 ## Notifications
 Les alertes de prière et les rappels sont programmés localement par le système de votre appareil. Aucun service de notification push ni identifiant d'appareil n'est utilisé.
@@ -18,6 +18,8 @@ L'application fonctionne hors ligne pour le texte du Coran, les traductions, les
 - Le tafsir : la référence du verset (par exemple 2:255) est demandée à l'API publique de Quran.com.
 - L'audio des récitations : les fichiers sont téléchargés depuis EveryAyah.com.
 - L'audio des adhkar : les fichiers sont lus depuis hisnmuslim.com.
+- La météo dans le ciel de l'accueil (facultative, désactivée par défaut) : si vous l'activez dans les Réglages, les coordonnées de votre ville, arrondies à environ 10 km, sont envoyées à Open-Meteo (open-meteo.com) toutes les 30 minutes pour dessiner les nuages, le vent et la pluie. Rien d'autre n'est envoyé.
+- Le direct des deux mosquées saintes (seulement si vous ouvrez cette page) : la diffusion officielle est lue avec le lecteur intégré de YouTube ; YouTube (Google) reçoit donc votre adresse IP et peut déposer des cookies, selon la politique de confidentialité de Google (policies.google.com/privacy). NOOR n'envoie rien lui-même.
 
 Ces services reçoivent votre adresse IP, comme pour toute requête Internet, selon leurs propres politiques. NOOR ne leur transmet aucune autre information vous concernant.
 
